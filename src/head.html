@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stick Studio — Stickman Animator</title>
+<style>
+:root{
+  --bg:#0e1014; --panel:#151821; --panel2:#1b1f2b; --line:#2a3040;
+  --txt:#e8eaf0; --mut:#8b93a7; --acc:#7c5cff; --acc2:#22d3ee;
+  --danger:#ff5c7a; --ok:#3ddc97;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--txt);
+  font:14px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  display:grid; grid-template-rows:auto 1fr auto; overflow:hidden;
+}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.hidden{display:none!important}
+/* ---------- header ---------- */
+header{
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  padding:9px 16px; background:var(--panel); border-bottom:1px solid var(--line);
+}
+.logo{display:flex; align-items:center; gap:9px; font-size:17px}
+.logo svg{display:block}
+.logo .tag{font-size:11px; color:var(--mut); margin-left:4px; letter-spacing:.4px; text-transform:uppercase}
+.hgroup{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-left:auto}
+.seg{display:inline-flex; background:var(--panel2); border:1px solid var(--line); border-radius:10px; overflow:hidden}
+.seg button{
+  background:none; border:0; color:var(--mut); padding:7px 14px; cursor:pointer; font-weight:600; font-size:13px;
+}
+.seg button.on{background:var(--acc); color:#fff}
+select,input[type=number]{
+  background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+  border-radius:9px; padding:7px 9px; font-size:13px; outline:none;
+}
+select:focus,input[type=number]:focus{border-color:var(--acc)}
+select.small,input.small,textarea.small{padding:3px 6px; font-size:12px; border-radius:7px}
+.btn{
+  background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+  padding:8px 13px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600;
+  display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+}
+.btn:hover{background:#242a3a; border-color:#3a4152}
+.btn.primary{background:linear-gradient(135deg,var(--acc),#5b8cff); border-color:transparent; color:#fff}
+.btn.primary:hover{filter:brightness(1.12)}
+.btn.small{padding:5px 10px; font-size:12px; border-radius:8px}
+.btn.icon{padding:8px 12px; font-size:15px}
+.btn.danger{color:var(--danger); border-color:#4b2a35}
+.btn:disabled{opacity:.5; cursor:default}
+/* ---------- layout ---------- */
+main{display:grid; grid-template-columns:312px 1fr 280px; gap:0; min-height:0}
+aside{background:var(--panel); overflow-y:auto; padding:12px; min-height:0}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+aside::-webkit-scrollbar{width:9px}
+aside::-webkit-scrollbar-thumb{background:#2a3040; border-radius:5px}
+#center{
+  min-width:0; min-height:0; display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(1200px 600px at 50% -10%, #171b26 0%, var(--bg) 60%);
+  padding:14px; position:relative;
+}
+#stageWrap{position:relative; box-shadow:0 10px 50px rgba(0,0,0,.55); border-radius:8px; overflow:hidden; border:1px solid #262c3b}
+#stage{position:absolute; inset:0; width:100%; height:100%; display:block; background:#000}
+#stageHint{
+  position:absolute; left:10px; bottom:10px; font-size:11px; color:#ffffffaa;
+  background:#00000070; padding:4px 9px; border-radius:7px; pointer-events:none;
+}
+.stagechip{
+  position:absolute; top:10px; right:10px; z-index:5;
+  background:#00000090; border:1px solid #3a4152; border-radius:999px;
+  padding:5px 11px; font-size:11.5px; color:#fff;
+  display:flex; gap:6px; align-items:center; cursor:pointer; user-select:none;
+}
+.stagechip input{accent-color:var(--acc)}
+/* ---------- tabs ---------- */
+.tabbar{display:flex; gap:4px; margin-bottom:10px; overflow-x:auto; padding-bottom:4px}
+.tabbar button{
+  flex:1 0 auto; background:var(--panel2); color:var(--mut); border:1px solid var(--line);
+  padding:6px 9px; border-radius:9px; cursor:pointer; font-size:12px; font-weight:600; white-space:nowrap;
+}
+.tabbar button.on{background:var(--acc); color:#fff; border-color:transparent}
+.tabpane{display:none}
+.tabpane.on{display:block}
+.panehead{font-size:13px; font-weight:700; margin:2px 0 8px}
+.note{color:var(--mut); font-size:12px; margin-top:7px}
+.row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:9px}
+.btnrow{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+.chk{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--txt); cursor:pointer}
+.chk input{accent-color:var(--acc)}
+.kv{display:grid; grid-template-columns:92px 1fr; gap:6px 8px; align-items:center; margin-top:8px; font-size:12px; color:#c6cbd9}
+/* character cards */
+.char-card{
+  background:#10131c; border:1px solid var(--line); border-radius:11px;
+  padding:9px 10px; margin-top:9px; cursor:pointer;
+}
+.char-card.sel{border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset}
+.cc-top{display:flex; align-items:center; gap:8px}
+.cc-emoji{font-size:19px}
+.cc-name{font-weight:700; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cc-act{display:flex; gap:5px}
+.cc-act button{background:none;border:0;color:var(--mut);cursor:pointer;font-size:14px;padding:2px 4px;border-radius:6px}
+.cc-act button:hover{color:var(--txt); background:#232a3a}
+.cc-opts{display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; font-size:12px; color:var(--mut)}
+.cc-opts select{padding:3px 6px; font-size:12px; border-radius:7px}
+input[type=color]{width:28px; height:22px; border:1px solid var(--line); border-radius:7px; background:none; padding:1px; cursor:pointer}
+.swatches{display:flex; gap:5px; flex-wrap:wrap; margin-top:6px; align-items:center}
+.sw{width:20px; height:20px; border-radius:50%; border:2px solid #2a3040; cursor:pointer; padding:0; flex:0 0 auto}
+.sw.on{border-color:var(--acc); box-shadow:0 0 0 1px var(--acc)}
+.swlbl{font-size:11px; color:var(--mut); margin-right:2px}
+/* preset / expression grids */
+.exgrid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-top:8px}
+.exgrid .btn{justify-content:center; padding:7px 4px; font-size:12px}
+/* audio rows */
+.audio-row{background:#10131c; border:1px solid var(--line); border-radius:11px; padding:9px 10px; margin-top:9px; font-size:12.5px}
+.audio-row .ar-name{font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.audio-row select{margin-top:6px; width:100%; padding:4px 6px; font-size:12px}
+.audio-row input[type=range]{width:100%}
+.ar-del{float:right; background:none;border:0;color:var(--mut);cursor:pointer;font-size:14px}
+.ar-del:hover{color:var(--danger)}
+/* mocap */
+#mpBarWrap{background:#10131c; border-radius:8px; height:10px; overflow:hidden; margin-top:9px; border:1px solid var(--line)}
+#mpBar{height:100%; width:0%; background:linear-gradient(90deg,var(--acc),var(--acc2)); transition:width .15s}
+/* director */
+#dirInput{
+  width:100%; background:#10131c; color:var(--txt); border:1px solid var(--line);
+  border-radius:10px; padding:9px; font:13px/1.5 inherit; resize:vertical; min-height:74px; outline:none;
+}
+#dirInput:focus{border-color:var(--acc)}
+.chip{background:#10131c; border:1px solid var(--line); color:var(--txt); border-radius:999px; padding:4px 10px; font-size:11.5px; cursor:pointer; text-align:left}
+.chip:hover{border-color:var(--acc)}
+#dirLog{
+  background:#10131c; border:1px solid var(--line); border-radius:10px; padding:9px; margin-top:9px;
+  font-size:12px; color:#c6cbd9; max-height:200px; overflow-y:auto; white-space:pre-wrap;
+}
+/* ---------- right panel (pose) ---------- */
+.ptitle{font-size:13px; letter-spacing:.3px; margin-bottom:4px}
+.grp{margin-top:12px}
+.grp h4{font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--mut); margin-bottom:6px}
+.sld{display:grid; grid-template-columns:86px 1fr 40px; align-items:center; gap:8px; margin:5px 0}
+.sld label{font-size:12px; color:#c6cbd9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sld .val{font-size:11px; color:var(--mut); text-align:right}
+input[type=range]{accent-color:var(--acc); cursor:pointer}
+/* ---------- bottom / transport ---------- */
+footer{background:var(--panel); border-top:1px solid var(--line); padding:8px 14px 10px}
+.transport{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px}
+.transport label{display:inline-flex; align-items:center; gap:6px; color:var(--mut); font-size:12.5px}
+.transport input[type=number]{width:64px; padding:4px 7px}
+.transport select{padding:4px 7px}
+.hint{color:var(--mut); font-size:11.5px; margin-left:auto}
+#tlWrap{margin-top:8px; position:relative}
+#tlCanvas{width:100%; height:128px; display:block; background:#10131c; border:1px solid var(--line); border-radius:10px; cursor:crosshair; touch-action:none}
+/* ---------- modal ---------- */
+.modal{position:fixed; inset:0; background:#000a; display:flex; align-items:center; justify-content:center; z-index:50; backdrop-filter:blur(3px)}
+.modal .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; width:min(480px,92vw); box-shadow:0 20px 80px #000c}
+.modal h3{margin-bottom:12px}
+.modal .frow{display:flex; align-items:center; gap:10px; margin:11px 0; flex-wrap:wrap}
+.modal .frow label{color:var(--mut); font-size:12.5px; min-width:82px}
+#expProgWrap{background:#10131c; border:1px solid var(--line); border-radius:9px; height:12px; overflow:hidden; margin-top:12px; position:relative}
+#expBar{height:100%; width:0%; background:linear-gradient(90deg,var(--acc),var(--acc2)); transition:width .2s}
+#expResult{margin-top:14px}
+#expVid{width:100%; max-height:300px; background:#000; border-radius:10px; margin-bottom:10px}
+/* ---------- toasts ---------- */
+#toasts{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; z-index:99; pointer-events:none}
+.toast{background:#232a3ae6; border:1px solid #3a4152; color:var(--txt); padding:9px 16px; border-radius:11px; font-size:13px; opacity:0; transform:translateY(8px); transition:all .25s; box-shadow:0 8px 30px #0008; max-width:80vw}
+.toast.in{opacity:1; transform:none}
+kbd{background:#242a3a; border:1px solid #3a4152; border-radius:5px; padding:0 5px; font-size:11px; font-family:inherit}
+/* ---------- responsive ---------- */
+@media (max-width:1100px){ main{grid-template-columns:280px 1fr 270px} }
+@media (max-width:860px){
+  body{overflow:auto; height:auto}
+  main{grid-template-columns:1fr}
+  #left,#right{border:0; border-bottom:1px solid var(--line); max-height:360px}
+  #center{min-height:60vh; order:-1}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="6" r="4.4" fill="none" stroke="#7c5cff" stroke-width="2.2"/><path d="M13 10.5 V18 M13 12.5 L7.5 15.5 M13 12.5 L18.5 15.5 M13 18 L9 24 M13 18 L17 24" stroke="#7c5cff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+    <b>Stick Studio</b><span class="tag">stickman animator</span>
+  </div>
+  <div class="hgroup">
+    <button class="btn icon" id="undoBtn" title="Undo (Ctrl+Z)">↩️</button>
+    <button class="btn icon" id="redoBtn" title="Redo (Ctrl+Y)">↪️</button>
+    <button class="btn" id="saveBtn" title="Download project as .json">💾 Save</button>
+    <button class="btn" id="loadBtn" title="Load a project file">📂 Load</button>
+    <input type="file" id="loadInput" accept=".json" hidden>
+    <select id="slotSel" title="Browser project slots (autosaved too)">
+      <option value="">💾 Slots…</option>
+      <option value="save1">Save slot 1</option>
+      <option value="save2">Save slot 2</option>
+      <option value="save3">Save slot 3</option>
+      <option value="load1">Load slot 1</option>
+      <option value="load2">Load slot 2</option>
+      <option value="load3">Load slot 3</option>
+    </select>
+    <div class="seg" id="aspectSeg">
+      <button data-a="16:9" class="on">16:9</button>
+      <button data-a="9:16">9:16</button>
+    </div>
+    <button class="btn" id="snapBtn" title="Save current frame as PNG">📸 PNG</button>
+    <button class="btn primary" id="exportBtn">⬇️ Export video</button>
+  </div>
+</header>
+
+<main>
+  <aside id="left">
+    <div class="tabbar" id="tabbar">
+      <button data-tab="cast" class="on">🎭 Cast</button>
+      <button data-tab="actions">🤸 Actions</button>
+      <button data-tab="face">😊 Face</button>
+      <button data-tab="audio">🎵 Audio</button>
+      <button data-tab="talk">💬 Talk</button>
+      <button data-tab="mocap">🎥 Mocap</button>
+      <button data-tab="scene">🌍 Scene</button>
+      <button data-tab="director">🤖 Director</button>
+    </div>
+
+    <!-- CAST -->
+    <section class="tabpane on" id="pane-cast">
+      <div class="row" style="margin-top:0">
+        <select id="newType" class="small" style="flex:1">
+          <option value="stick">🧍 Stickman</option>
+          <option value="girl">👩 Girl</option>
+          <option value="boy">👦 Boy</option>
+          <option value="baby">👶 Baby</option>
+          <option value="grandpa">👴 Grandpa</option>
+          <option value="robot">🤖 Robot</option>
+          <option value="alien">👽 Alien</option>
+          <option value="cat">🐱 Cat</option>
+          <option value="dog">🐶 Dog</option>
+          <option value="bird">🐦 Bird</option>
+          <option value="horse">🐴 Horse</option>
+          <option value="cow">🐮 Cow</option>
+          <option value="car">🚗 Car</option>
+          <option value="house">🏠 House</option>
+          <option value="bed">🛏️ Bed</option>
+          <option value="chair">🪑 Chair</option>
+          <option value="table">🪵 Table</option>
+          <option value="stove">🍳 Stove</option>
+          <option value="tree">🌳 Tree</option>
+          <option value="ball">⚽ Ball</option>
+          <option value="tv">📺 TV</option>
+        </select>
+        <button class="btn small primary" id="addCharBtn">＋ Add</button>
+      </div>
+      <div id="charList"></div>
+      <p class="note">Click a card to select. Click the character <b>in the preview</b> to select too. Enable <b>✋ Rig</b> on the stage to drag joints, body and head with your pointer.</p>
+    </section>
+
+    <!-- ACTIONS -->
+    <section class="tabpane" id="pane-actions">
+      <div class="panehead">Motion presets — baked as keyframes at the playhead</div>
+      <div class="exgrid" id="presetGrid"></div>
+      <div class="panehead" style="margin-top:12px">Two-character scenes</div>
+      <div class="row" style="margin-top:4px">
+        <span style="font-size:12px;color:var(--mut)">Partner</span>
+        <select id="partnerSel" class="small" style="flex:1"></select>
+      </div>
+      <div class="btnrow" id="pairRow">
+        <button class="btn small" data-pair="greet">👋 Greet each other</button>
+        <button class="btn small" data-pair="look">👀 Look at each other</button>
+        <button class="btn small" data-pair="converse">💬 Talk to each other</button>
+        <button class="btn small" data-pair="follow">🚶 Follow me</button>
+        <button class="btn small" data-pair="wake">⏰ Wake them up</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn small" id="walkToBtn" title="Make the selected human walk to a house / bed / car if one exists">🚶 Walk to prop</button>
+        <button class="btn small danger" id="clearCharAnim">🗑 Clear animation</button>
+      </div>
+      <p class="note">Move the playhead first, then click a preset. Pair scenes use the selected character + the chosen partner.</p>
+    </section>
+
+    <!-- FACE -->
+    <section class="tabpane" id="pane-face">
+      <div class="panehead">Expressions — one click bakes the face at the playhead</div>
+      <div class="exgrid" id="faceGrid"></div>
+      <p class="note">Brows, tears, blush, tongue, wrinkles, eye shapes — everything is keyframable in the Pose panel (Face group). Blinking is automatic unless you keyframe it.</p>
+    </section>
+
+    <!-- AUDIO -->
+    <section class="tabpane" id="pane-audio">
+      <button class="btn" id="audioUploadBtn">🎵 Upload audio</button>
+      <input type="file" id="audioUpload" accept="audio/*" hidden>
+      <div id="audioList"></div>
+      <div class="panehead" style="margin-top:12px">🔊 Sound effects (dropped at the playhead)</div>
+      <div class="exgrid" id="sfxGrid"></div>
+      <div id="sfxList"></div>
+      <p class="note">SFX are synthesized live and included in exports. The assigned character's mouth moves with the audio — teeth, tongue and lip width included.</p>
+    </section>
+
+    <!-- TALK -->
+    <section class="tabpane" id="pane-talk">
+      <div class="panehead">💬 Dialogue — speech bubbles, subtitles &amp; TTS</div>
+      <div class="row" style="margin-top:0">
+        <button class="btn small primary" id="addDlgBtn">＋ Add line @ playhead</button>
+        <button class="btn small" id="srtBtn">⬇️ Export .srt</button>
+      </div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="ttsChk" checked> 🔈 Speak lines with TTS during preview</label>
+      <div id="dlgList"></div>
+      <p class="note">Each line: pick the character, type the text, choose a voice. The mouth lip-syncs from the text. Bubbles are optional per line; subtitles show at the bottom. <b>Tip:</b> browsers can't capture TTS into recordings — for a voice-over in the exported file, upload recorded audio in the Audio tab. .srt subtitles export from here.</p>
+    </section>
+
+    <!-- MOCAP -->
+    <section class="tabpane" id="pane-mocap">
+      <div class="btnrow" style="margin-top:0">
+        <button class="btn" id="videoUploadBtn">🎥 Upload video</button>
+        <input type="file" id="videoUpload" accept="video/*" hidden>
+        <button class="btn" id="webCamBtn">📹 Body mocap</button>
+        <button class="btn" id="faceCamBtn">😐 Face mocap</button>
+      </div>
+      <div class="row">
+        <label style="color:var(--mut);font-size:12px">Sample
+          <select id="mpFps" class="small"><option>12</option><option selected>15</option><option>24</option></select> fps
+        </label>
+        <label style="color:var(--mut);font-size:12px">Smoothing
+          <select id="mpSmooth" class="small">
+            <option value="0.65">Light</option>
+            <option value="0.45" selected>Medium</option>
+            <option value="0.28">Strong</option>
+          </select>
+        </label>
+        <label class="chk"><input type="checkbox" id="mpMirror" checked> Mirror</label>
+      </div>
+      <div id="mpBarWrap" class="hidden"><div id="mpBar"></div></div>
+      <div id="mpStatus" class="note">Uploading a video opens a <b>wizard</b>: it detects how many people are in it, and you choose each person's gender, which of your characters they become, and who is speaking (their voice becomes lip-sync). The pose model is bundled (~6&nbsp;MB, CDN fallback). Videos up to 90&nbsp;s, webcam up to 30&nbsp;s.</div>
+    </section>
+
+    <!-- SCENE -->
+    <section class="tabpane" id="pane-scene">
+      <div class="kv">
+        <span>Background</span><select id="sceneSelect" class="small">
+          <option value="studio">🎨 Studio</option>
+          <option value="park" selected>🌳 Park (spring)</option>
+          <option value="street">🏘 Street</option>
+          <option value="city">🏙 City (day)</option>
+          <option value="night">🌃 Night city</option>
+          <option value="beach">🏖 Beach</option>
+          <option value="stage">🎭 Stage</option>
+          <option value="room">🛋 Room</option>
+          <option value="bedroom">🛏 Bedroom</option>
+          <option value="mountains">⛰ Mountains</option>
+          <option value="river">🏞 River</option>
+          <option value="plains">🌾 Plains</option>
+          <option value="desert">🏜 Desert</option>
+          <option value="winter">❄️ Winter</option>
+          <option value="autumn">🍂 Autumn</option>
+          <option value="space">🪐 Space</option>
+          <option value="cafe">☕ Café</option>
+          <option value="classroom">🏫 Classroom</option>
+          <option value="library">📚 Library</option>
+          <option value="office">💼 Office</option>
+          <option value="rooftop">🌆 Rooftop</option>
+          <option value="garden">🌷 Garden</option>
+          <option value="custom">🖼 Custom image</option>
+        </select>
+        <span>Weather</span><select id="weatherSelect" class="small">
+          <option value="none" selected>☀️ Clear</option>
+          <option value="rain">🌧 Rain</option>
+          <option value="thunder">⛈ Thunderstorm</option>
+          <option value="snow">❄️ Snow</option>
+          <option value="wind">🌬 Windy</option>
+          <option value="leaves">🍂 Autumn leaves</option>
+        </select>
+        <span>Time of day</span><input type="range" id="todSlider" min="0" max="1" step="0.01" value="0">
+        <span>Camera zoom</span><input type="range" id="camZoom" min="0.6" max="2" step="0.01" value="1">
+        <span>Camera pan X</span><input type="range" id="camPanX" min="-1" max="1" step="0.01" value="0">
+        <span>Camera pan Y</span><input type="range" id="camPanY" min="-1" max="1" step="0.01" value="0">
+        <span>Camera shake</span><input type="range" id="camShake" min="0" max="1" step="0.01" value="0">
+        <span>Camera follows</span><select id="camFollow" class="small"><option value="">— nobody —</option></select>
+        <span>Look</span><select id="filterSelect" class="small">
+          <option value="none" selected>None</option>
+          <option value="warm">🌅 Warm</option>
+          <option value="cool">❄️ Cool</option>
+          <option value="mono">🎞 Black &amp; white</option>
+        </select>
+      </div>
+      <div class="btnrow">
+        <label class="chk"><input type="checkbox" id="letterboxChk"> 🎬 Letterbox</label>
+        <label class="chk"><input type="checkbox" id="vignetteChk"> Vignette</label>
+        <label class="chk"><input type="checkbox" id="grainChk"> Grain</label>
+        <label class="chk"><input type="checkbox" id="onionChk"> 👻 Onion skin</label>
+      </div>
+      <div class="btnrow">
+        <button class="btn" id="bgUploadBtn">🖼️ BG image</button>
+        <input type="file" id="bgUpload" accept="image/*" hidden>
+        <button class="btn small" id="camReset">Reset camera</button>
+      </div>
+      <div class="panehead" style="margin-top:12px">✂️ Scene cuts (shots)</div>
+      <div class="btnrow">
+        <button class="btn small primary" id="addCutBtn">✂️ Cut here (new shot @ playhead)</button>
+      </div>
+      <div id="shotList"></div>
+      <div class="panehead" style="margin-top:12px">✏️ Scribble overlay</div>
+      <div class="btnrow">
+        <label class="chk"><input type="checkbox" id="drawToggle"> ✏️ Draw on stage</label>
+        <button class="btn small" id="drawClear">Clear scribbles</button>
+      </div>
+      <p class="note">Cuts change background+weather per section — camera sliders, shake, follow and letterbox are keyframed at the playhead (with Auto-key). Scribbles are baked into exports.</p>
+    </section>
+
+    <!-- DIRECTOR -->
+    <section class="tabpane" id="pane-director">
+      <div class="panehead">🤖 Animation Assistant — describe it, I animate it</div>
+      <textarea id="dirInput" placeholder="e.g. Mia walks to the house then waves. Steve laughs, then cries. Make it rain with thunder."></textarea>
+      <div class="btnrow">
+        <button class="btn primary" id="dirApply">🎬 Animate it</button>
+        <button class="btn small" id="dirClear">Clear log</button>
+      </div>
+      <div class="panehead" style="margin-top:12px">Try an example:</div>
+      <div class="btnrow" id="dirExamples">
+        <button class="chip dirEx" data-q="Mia walks across then waves">Mia walks across then waves</button>
+        <button class="chip dirEx" data-q="Steve laughs then cries">Steve laughs then cries</button>
+        <button class="chip dirEx" data-q="both dance then cheer">both dance then cheer</button>
+        <button class="chip dirEx" data-q="make it rain with thunder">make it rain with thunder</button>
+        <button class="chip dirEx" data-q="snowy park">snowy park</button>
+        <button class="chip dirEx" data-q="Steve drives the car">Steve drives the car</button>
+        <button class="chip dirEx" data-q="Mia walks to the house then knocks">Mia walks to the house then knocks</button>
+        <button class="chip dirEx" data-q="the cat walks then wags its tail">the cat walks then wags</button>
+        <button class="chip dirEx" data-q="Steve is angry then shrugs">Steve is angry then shrugs</button>
+        <button class="chip dirEx" data-q="everyone jump then clap">everyone jump then clap</button>
+        <button class="chip dirEx" data-q="Mia sits on the bed and sleeps">Mia sits on the bed and sleeps</button>
+        <button class="chip dirEx" data-q="night city with wind">night city with wind</button>
+      </div>
+      <div id="dirLog">🤖 Ready. Give me a instruction — actions, emotions, weather, scenes and props are understood.</div>
+    </section>
+  </aside>
+
+  <section id="center">
+    <div id="stageWrap" style="aspect-ratio:16/9">
+      <canvas id="stage"></canvas>
+      <label class="stagechip" title="Drag joints / body / head directly on the stage"><input type="checkbox" id="rigToggle"> ✋ Rig</label>
+      <div id="stageHint">Steve &amp; Mia are waiting — press ▶</div>
+    </div>
+  </section>
+
+  <aside id="right">
+    <div class="ptitle">Pose · <b id="poseCharName">—</b></div>
+    <div id="charDetails" class="note" style="margin:0 0 6px"></div>
+    <div class="row" style="margin-top:2px">
+      <label class="chk"><input type="checkbox" id="autoKey" checked> Auto-key</label>
+      <button class="btn small primary" id="addKeyBtn" title="Save the whole pose as a keyframe here">＋ Key</button>
+      <button class="btn small" id="delKeyBtn" title="Delete keys at the playhead">Del</button>
+      <button class="btn small" id="resetPoseBtn">Reset</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn small" id="copyPoseBtn" title="Copy the current pose">⧉ Copy pose</button>
+      <button class="btn small" id="pastePoseBtn" title="Paste pose as keyframes at the playhead">⤵ Paste</button>
+      <button class="btn small" id="mirrorPoseBtn" title="Swap left/right limbs">⇄ Mirror</button>
+    </div>
+    <div id="sliders"></div>
+  </aside>
+</main>
+
+<footer>
+  <div class="transport">
+    <button class="btn icon primary" id="playBtn" title="Play / Pause (Space)">▶</button>
+    <button class="btn icon" id="stopBtn" title="Stop">⏹</button>
+    <label class="chk"><input type="checkbox" id="loopChk" checked> Loop</label>
+    <span id="timeLabel" class="mono">0.00 / 6.00 s</span>
+    <label>⏱ <input type="number" id="timeInput" class="small" value="0" min="0" max="120" step="0.05"> s</label>
+    <label>Duration <input type="number" id="durInput" value="6" min="1" max="3000" step="0.5"> s</label>
+    <label>Speed
+      <select id="speedSelect">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+    </label>
+    <button class="btn icon" id="keyPrevBtn" title="Jump to previous keyframe">⏮</button>
+    <button class="btn icon" id="keyNextBtn" title="Jump to next keyframe">⏭</button>
+    <span class="hint">Drag the timeline to scrub · click a ◆ to snap to that key</span>
+  </div>
+  <div id="tlWrap"><canvas id="tlCanvas"></canvas></div>
+</footer>
+
+<div class="modal hidden" id="exportModal">
+  <div class="card">
+    <h3>⬇️ Export video</h3>
+    <div class="frow"><label>Aspect</label>
+      <div class="seg" id="expAspect">
+        <button data-a="16:9" class="on">16:9 horizontal</button>
+        <button data-a="9:16">9:16 vertical</button>
+      </div>
+    </div>
+    <div class="frow"><label>Resolution</label>
+      <select id="expRes"><option value="720">720p</option><option value="1080">1080p (slower)</option></select>
+      <label>FPS</label>
+      <select id="expFps"><option value="30">30</option><option value="60">60</option></select>
+    </div>
+    <div class="frow"><label>Audio</label>
+      <label class="chk"><input type="checkbox" id="expAudio" checked> Include audio (lip-sync)</label>
+    </div>
+    <div class="frow">
+      <button class="btn primary" id="expStart">● Start recording</button>
+      <button class="btn" id="gifBtn">🎞 Export GIF</button>
+      <button class="btn" id="expClose">Close</button>
+      <span id="expFmt" class="note" style="margin:0"></span>
+    </div>
+    <div id="expProgWrap" class="hidden"><div id="expBar"></div></div>
+    <div id="expPct" class="note hidden">0%</div>
+    <div id="expResult" class="hidden">
+      <video id="expVid" controls></video>
+      <a id="expDownload" class="btn primary" download="animation.webm">⬇️ Download video</a>
+    </div>
+    <p class="note">Recording happens in real time — keep this tab visible until it finishes. Long projects (up to 50 min) take as long as their duration; 1080p is slower.</p>
+  </div>
+</div>
+
+<div class="modal hidden" id="mpModal">
+  <div class="card">
+    <h3>🎥 Motion capture — match the people</h3>
+    <p class="note" style="margin:0 0 10px">Who is in this video? Each detected person is cloned onto one of your characters.</p>
+    <div class="frow"><label>People</label>
+      <select id="mpCount"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      <span id="mpProbe" class="note" style="margin:0"></span>
+    </div>
+    <div id="mpRows"></div>
+    <div class="frow" style="margin-top:14px">
+      <button class="btn primary" id="mpGo">● Clone the motion</button>
+      <button class="btn" id="mpCancelBtn">Cancel</button>
+    </div>
+    <p class="note" id="mpModalStatus">Tip: tick <b>speaking</b> for the person whose lips should move — the video's own audio becomes their lip-sync track.</p>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
